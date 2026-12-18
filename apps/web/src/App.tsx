@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useApiStatus } from './features/api-status/useApiStatus';
+import AuthPanel from './features/auth/AuthPanel';
+import { restoreAccount, supabase, type AccountProfile } from './features/auth/auth';
 import SchoolScene from './features/school/SchoolScene';
 import KawaiiSchoolWorld, { SCHOOL_CLASSES } from './features/school/KawaiiSchoolWorld';
 import './App.css';
 
-type Screen = 'auth' | 'welcome' | 'classes' | 'school';
+type Screen = 'welcome' | 'auth' | 'classes' | 'school';
 type SchoolTab = 'overview' | 'tasks' | 'friends';
 type Quest = {
   id: string;
@@ -21,35 +23,6 @@ type ChatMessage = {
   recipients: string[];
   time: string;
 };
-
-type AccountRole = 'student' | 'teacher';
-type LocalAccount = {
-  id: string;
-  role: AccountRole;
-  name: string;
-  identifier: string;
-  passwordHash: string;
-  className: string;
-};
-
-const ACCOUNT_KEY = 'octoland-accounts';
-const SESSION_KEY = 'octoland-session';
-
-function readAccounts(): LocalAccount[] {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '[]') as LocalAccount[];
-  } catch {
-    return [];
-  }
-}
-
-async function hashPassword(password: string) {
-  const bytes = new TextEncoder().encode(password);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
 
 const quests: Quest[] = [
   {
@@ -91,21 +64,9 @@ const avatarOptions = ['🦊', '🐼', '🐰', '🐸', '🐱', '🐻'];
 export default function App() {
   const apiState = useApiStatus();
   const [screen, setScreen] = useState<Screen>('welcome');
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
-  const [authRole, setAuthRole] = useState<AccountRole>('student');
-  const [authName, setAuthName] = useState('');
-  const [authIdentifier, setAuthIdentifier] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authClass, setAuthClass] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
-  const [currentAccount, setCurrentAccount] = useState<LocalAccount | null>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as LocalAccount | null;
-    } catch {
-      return null;
-    }
-  });
+  const [account, setAccount] = useState<AccountProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authNotice, setAuthNotice] = useState('');
   const [tab, setTab] = useState<SchoolTab>('overview');
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('');
@@ -128,6 +89,31 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [chatText, setChatText] = useState('');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) {
+      setAuthLoading(false);
+      return () => { active = false; };
+    }
+
+    void restoreAccount()
+      .then((profile) => {
+        if (!active || !profile) return;
+        setAccount(profile);
+        if (profile.classroom) setSelectedClass(profile.classroom);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAuthNotice(error instanceof Error ? error.message : 'Нэвтрэлтийг сэргээж чадсангүй.');
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('octoland-xp', String(xp));
@@ -174,105 +160,6 @@ export default function App() {
     setTab('tasks');
   }
 
-  function openAuth(mode: 'login' | 'signup') {
-    setAuthMode(mode);
-    setAuthError('');
-    setAuthPassword('');
-    setScreen('auth');
-  }
-
-  function logout() {
-    localStorage.removeItem(SESSION_KEY);
-    setCurrentAccount(null);
-    setScreen('welcome');
-    setSelectedClass('');
-    setSelectedAvatar('');
-  }
-
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthError('');
-
-    const name = authName.trim();
-    const identifier = authRole === 'student'
-      ? authIdentifier.trim().toUpperCase()
-      : authIdentifier.trim().toLowerCase();
-
-    if (authRole === 'student' && !/^OL\d{3}$/.test(identifier)) {
-      setAuthError('Сурагчийн код OL435 хэлбэртэй байх ёстой.');
-      return;
-    }
-    if (!identifier) {
-      setAuthError(authRole === 'student' ? 'Сурагчийн кодоо оруулна уу.' : 'Багшийн нэр/имэйлээ оруулна уу.');
-      return;
-    }
-    if (authPassword.length < 6) {
-      setAuthError('Нууц үг дор хаяж 6 тэмдэгт байх ёстой.');
-      return;
-    }
-
-    setAuthLoading(true);
-    try {
-      const accounts = readAccounts();
-      const passwordHash = await hashPassword(authPassword);
-
-      if (authMode === 'signup') {
-        if (name.length < 2) {
-          setAuthError('Нэрээ бичнэ үү.');
-          setAuthLoading(false);
-          return;
-        }
-        if (authRole === 'student' && !authClass) {
-          setAuthError('Сурагчийн ангиа сонгоно уу.');
-          setAuthLoading(false);
-          return;
-        }
-        if (accounts.some((account) => account.identifier === identifier && account.role === authRole)) {
-          setAuthError(authRole === 'student' ? 'Энэ сурагчийн код бүртгэлтэй байна.' : 'Энэ багшийн бүртгэл аль хэдийн байна.');
-          setAuthLoading(false);
-          return;
-        }
-
-        const account: LocalAccount = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          role: authRole,
-          name,
-          identifier,
-          passwordHash,
-          className: authRole === 'student' ? authClass : 'Багш',
-        };
-        localStorage.setItem(ACCOUNT_KEY, JSON.stringify([...accounts, account]));
-        localStorage.setItem(SESSION_KEY, JSON.stringify(account));
-        setCurrentAccount(account);
-        if (authRole === 'student') {
-          setSelectedClass(authClass);
-          setScreen('classes');
-        } else {
-          setScreen('welcome');
-        }
-      } else {
-        const account = accounts.find((item) => item.identifier === identifier && item.role === authRole);
-        if (!account || account.passwordHash !== passwordHash) {
-          setAuthError('Код/нэр эсвэл нууц үг буруу байна.');
-          setAuthLoading(false);
-          return;
-        }
-        localStorage.setItem(SESSION_KEY, JSON.stringify(account));
-        setCurrentAccount(account);
-        if (account.role === 'student') {
-          setSelectedClass(account.className);
-          setScreen('classes');
-        } else {
-          setScreen('welcome');
-        }
-      }
-    } catch {
-      setAuthError('Бүртгэлийн үйлдэл амжилтгүй боллоо.');
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
   function toggleFriend(name: string) {
     setSelectedFriends((current) =>
       current.includes(name)
@@ -301,6 +188,32 @@ export default function App() {
     setChatText('');
   }
 
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setAuthNotice(`Гарах үед алдаа гарлаа: ${error.message}`);
+      return;
+    }
+    setAccount(null);
+    setSelectedClass('');
+    setSelectedAvatar('');
+    setActiveQuest(null);
+    setScreen('welcome');
+  }
+
+  function onAuthenticated(profile: AccountProfile) {
+    setAccount(profile);
+    setAuthNotice('');
+    setSelectedClass(profile.classroom ?? '');
+    setSelectedAvatar('');
+    setScreen('classes');
+  }
+
+  const classOptions = account?.account_role === 'student' && account.classroom
+    ? SCHOOL_CLASSES.filter((className) => className === account.classroom)
+    : SCHOOL_CLASSES;
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -323,13 +236,18 @@ export default function App() {
             <span className="status-dot" />
             {apiLabel}
           </span>
-          {currentAccount ? (
+          {account ? (
             <div className="account-menu">
-              <span><small>{currentAccount.role === 'student' ? 'Сурагч' : 'Багш'}</small><strong>{currentAccount.name}</strong></span>
-              <button type="button" onClick={logout}>Гарах</button>
+              <span>
+                <small>{account.account_role === 'student' ? 'Сурагч' : 'Багш'}</small>
+                <strong>{account.nickname} · {account.account_code}</strong>
+              </span>
+              <button type="button" onClick={() => { void signOut(); }}>Гарах</button>
             </div>
-          ) : (
-            <button type="button" className="light-button auth-top-button" onClick={() => openAuth('login')}>Нэвтрэх</button>
+          ) : !authLoading && screen !== 'auth' && (
+            <button type="button" className="auth-top-button" onClick={() => setScreen('auth')}>
+              Нэвтрэх
+            </button>
           )}
           {screen === 'school' && (
             <div className="game-hud" aria-label="Тоглогчийн төлөв">
@@ -343,79 +261,6 @@ export default function App() {
         </div>
       </header>
 
-      {screen === 'auth' && (
-        <section className="auth-page">
-          <div className="auth-card">
-            <button type="button" className="back-button" onClick={() => setScreen('welcome')}>← Буцах</button>
-            <span className="eyebrow">Octoland бүртгэл · Demo</span>
-            <h1>{authMode === 'login' ? 'Нэвтрэх' : 'Бүртгэл үүсгэх'}</h1>
-            <p className="auth-description">
-              Сурагч сурагчийн кодоор, багш өөрийн хаяг/нэрээр нэвтэрнэ.
-            </p>
-
-            <div className="auth-mode-tabs" role="tablist" aria-label="Бүртгэлийн горим">
-              <button type="button" className={authMode === 'login' ? 'active' : ''} onClick={() => { setAuthMode('login'); setAuthError(''); }}>Нэвтрэх</button>
-              <button type="button" className={authMode === 'signup' ? 'active' : ''} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>Бүртгүүлэх</button>
-            </div>
-
-            <form className="auth-form" onSubmit={submitAuth}>
-              <fieldset className="auth-role-picker">
-                <legend>Хэн вэ?</legend>
-                <label>
-                  <input type="radio" name="role" checked={authRole === 'student'} onChange={() => { setAuthRole('student'); setAuthError(''); }} />
-                  <span>🧑‍🎓 Сурагч</span>
-                </label>
-                <label>
-                  <input type="radio" name="role" checked={authRole === 'teacher'} onChange={() => { setAuthRole('teacher'); setAuthError(''); }} />
-                  <span>👩‍🏫 Багш</span>
-                </label>
-              </fieldset>
-
-              {authMode === 'signup' && (
-                <label className="auth-field">
-                  <span>{authRole === 'student' ? 'Сурагчийн нэр' : 'Багшийн нэр'}</span>
-                  <input value={authName} maxLength={40} placeholder={authRole === 'student' ? 'Жишээ: Номин' : 'Жишээ: Д. Энхтуяа'} onChange={(event) => setAuthName(event.target.value)} />
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>{authRole === 'student' ? 'Сурагчийн код' : 'Багшийн нэр / имэйл'}</span>
-                <input
-                  value={authIdentifier}
-                  maxLength={authRole === 'student' ? 5 : 80}
-                  placeholder={authRole === 'student' ? 'OL435' : 'teacher@school.mn'}
-                  autoCapitalize="characters"
-                  onChange={(event) => setAuthIdentifier(event.target.value)}
-                />
-              </label>
-
-              {authMode === 'signup' && authRole === 'student' && (
-                <label className="auth-field">
-                  <span>Анги</span>
-                  <select value={authClass} onChange={(event) => setAuthClass(event.target.value)}>
-                    <option value="">Ангиа сонгоно уу</option>
-                    {SCHOOL_CLASSES.map((className) => <option key={className} value={className}>{className}-р анги</option>)}
-                  </select>
-                </label>
-              )}
-
-              <label className="auth-field">
-                <span>Нууц үг</span>
-                <input type="password" value={authPassword} minLength={6} maxLength={64} placeholder="Дор хаяж 6 тэмдэгт" onChange={(event) => setAuthPassword(event.target.value)} />
-              </label>
-
-              {authError && <div className="auth-error" role="alert">{authError}</div>}
-
-              <button type="submit" className="primary-button auth-submit" disabled={authLoading}>
-                {authLoading ? 'Уншиж байна...' : authMode === 'login' ? 'Нэвтрэх' : 'Бүртгүүлэх'}
-                <span aria-hidden="true">→</span>
-              </button>
-            </form>
-            <small className="auth-demo-note">Энэ demo бүртгэл хөтчийн энэ төхөөрөмжид хадгалагдана. Жинхэнэ Supabase холболтгүй.</small>
-          </div>
-        </section>
-      )}
-
       {screen === 'welcome' && (
         <section className="welcome-layout">
           <div className="welcome-copy">
@@ -428,9 +273,10 @@ export default function App() {
             <button
               type="button"
               className="primary-button"
-              onClick={() => currentAccount ? setScreen('classes') : openAuth('login')}
+              onClick={() => setScreen(account ? 'classes' : 'auth')}
+              disabled={authLoading}
             >
-              Сургуульд орох <span aria-hidden="true">→</span>
+              {account ? 'Сургуульд орох' : 'Нэвтрэх / бүртгүүлэх'} <span aria-hidden="true">→</span>
             </button>
             <div className="feature-list" aria-label="Тоглоомын онцлог">
               <span>✦ 12–18 насанд тохирсон ангиуд</span>
@@ -453,16 +299,29 @@ export default function App() {
         </section>
       )}
 
+      {screen === 'auth' && (
+        <AuthPanel
+          onCancel={() => setScreen('welcome')}
+          onAuthenticated={onAuthenticated}
+        />
+      )}
+
       {screen === 'classes' && (
         <section className="selection-page">
-          <button type="button" className="back-button" onClick={() => setScreen('welcome')}>← Буцах</button>
+          <button
+            type="button"
+            className="back-button"
+            onClick={() => setScreen(account ? 'welcome' : 'auth')}
+          >
+            ← Буцах
+          </button>
           <div className="selection-heading">
             <span className="step-label">АЛХАМ 1 · ӨӨРИЙН АНГИ</span>
             <h1>Аль ангид орох вэ?</h1>
             <p>12–18 насны сурагчдад зориулсан ангиа сонгоод, дүрээ удирдан сургуулийнхаа байраар яваарай.</p>
           </div>
           <div className="class-grid">
-            {SCHOOL_CLASSES.map((className, index) => (
+            {classOptions.map((className, index) => (
               <button
                 type="button"
                 key={className}
@@ -501,13 +360,17 @@ export default function App() {
           <button
             type="button"
             className="primary-button enter-button"
-            disabled={!selectedClass || !selectedAvatar}
+            disabled={!account || !selectedClass || !selectedAvatar}
             onClick={() => {
               setScreen('school');
               setTab('overview');
             }}
           >
-            {!selectedClass || !selectedAvatar ? 'Ангиа болон дүрээ сонгоно уу' : `${selectedClass} ангид орох`}
+            {!account
+              ? 'Эхлээд нэвтэрнэ үү'
+              : !selectedClass || !selectedAvatar
+                ? 'Ангиа болон дүрээ сонгоно уу'
+                : `${selectedClass} ангид орох`}
             <span aria-hidden="true">→</span>
           </button>
         </section>
@@ -693,6 +556,10 @@ export default function App() {
           )}
           <p className="demo-disclaimer">Octoland demo · Ахиц энэ хөтөч дээр түр хадгалагдана · Нээлттэй чат болон бодит multiplayer идэвхгүй</p>
         </section>
+      )}
+
+      {authNotice && screen !== 'auth' && (
+        <p className="auth-session-notice" role="status">{authNotice}</p>
       )}
 
       {screen !== 'school' && (

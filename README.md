@@ -23,12 +23,13 @@ Octoland is a school-world game for ages 12–18. Players choose their class bef
 ### Main game
 
 - `apps/web` is the main game entry point. Players choose a class from grades 7–12 and an avatar before entering the pixel-art school. The playable school has an entrance lobby, corridors, stairs, three upper floors, and a selected classroom. Use WASD/arrow keys or the on-screen controls to move; press E near a door or staircase to interact. Walls, furniture, classmates, and the teacher block player movement.
-- The React app includes student/teacher account demo screens. Student signup and login use an `OL` plus 3-digit code (for example `OL435`). Accounts and the active session are currently stored in browser `localStorage`; they are not server-authenticated. The app clearly labels this mode as demo and does not claim real account security.
 - The React app includes quest and classmates screens. Those screens currently use local in-browser state; there is no account-backed progress, live multiplayer, or delivered chat yet. Open text chat and public room discovery remain off.
-- The root `index.html`, served by `npm run dev:prototype`, is a separate legacy visual prototype. Use `npm run dev` for the main game.
+- The root `index.html`, served by `npm run dev:prototype`, is a separate legacy visual prototype. Use `npm run dev` for the main game. GitHub Pages publishes the React app from `apps/web`; it does not replace or alter the school-world source.
 - `apps/server` is a separate API process with a health endpoint. Its response explicitly marks the database and multiplayer services as not configured.
 - The profile migration is a starting point for private, owner-only avatar/profile data. It has not been applied to a Supabase project.
-- Server-authenticated accounts, persisted profiles, and multiplayer are **not implemented yet**. The current browser-demo account flow must not be treated as secure authentication or as a source of authoritative identity.
+- Account access uses Supabase Auth. Students sign in with their school code (for example `OL435`) and password; teachers use their school-issued teacher code and password. First-time registration also requires a one-use activation code pre-provisioned by the school. Codes and profile data are checked and stored by the API/Supabase, not browser `localStorage`.
+- Enrollment codes are not self-issued. A trusted school administrator must provision each account/activation-code pair in `account_enrollment_codes`; the database stores only SHA-256 digests of the codes. Never expose the Supabase service-role key in the web app.
+- Game progress, quests, chat, and multiplayer remain local/demo features. Authentication does not make those features server-persisted or enable chat/multiplayer.
 
 ## Stack and boundaries
 
@@ -56,7 +57,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the main React game at `http://localhost:5173` and the API at `http://localhost:3001`. Vite proxies `/api` requests to the local API. The React app does not create an account or join a live room. `npm run dev:prototype` serves the separate root `index.html` visual prototype at `http://localhost:5173`.
+`npm run dev` starts the main React game at `http://localhost:5173` and the API at `http://localhost:3001`. Vite proxies `/api` requests to the local API. To enable account access, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL`. Copy `apps/server/.env.example` to `apps/server/.env` and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the allowed `WEB_ORIGINS`. Apply the migrations in order before creating accounts. The service-role key belongs only on the API server. `npm run dev:prototype` serves the separate root `index.html` visual prototype at `http://localhost:5173`.
 
 Useful commands:
 
@@ -69,12 +70,13 @@ The standalone prototype uses Three.js from a CDN and needs internet access. Ope
 
 ## Supabase setup
 
-1. Create a Supabase project only after deciding the guardian-consent and account model.
-2. Copy `.env.example` to `apps/web/.env.local` and add the project's URL and public anon/publishable key.
-3. Apply the migration in `supabase/migrations` using the Supabase CLI after reviewing it.
-4. Keep service-role credentials on trusted server infrastructure only. Never put them in the browser app.
+1. Create a Supabase project and complete the guardian-consent and account model decisions before enrolling real students.
+2. Set the web and API environment variables described above. The GitHub Pages workflow builds `apps/web` with the `/Octoland2/` base path and deploys it to the project URL. Add repository Actions variables `VITE_API_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` to enable account access; without them, account actions remain disabled. Deploy the API separately and allow the Pages origin in `WEB_ORIGINS`; Pages itself is static and cannot host the API.
+3. Apply both migrations in `supabase/migrations` using the Supabase CLI after reviewing them.
+4. Have a trusted school administrator pre-provision each school-issued account code. With the API environment configured, run `npm run provision-code --workspace=@octoland/server -- student OL435 7А` for a student or `npm run provision-code --workspace=@octoland/server -- teacher TCH01` for a teacher. The tool stores only SHA-256 digests and prints a random one-time activation code once; deliver it privately and do not reuse it.
+5. Keep service-role credentials on trusted server infrastructure only. Never put them in the browser app.
 
-The migration enables Row Level Security and permits each authenticated account to access only its own profile. It does not configure signup, consent collection, multiplayer visibility, or public profile discovery.
+The migrations enable Row Level Security, bind profile roles and codes to server-controlled JWT app metadata, and permit each authenticated account to access only its own profile. They do not configure guardian consent, teacher authorization workflows, multiplayer visibility, or public profile discovery.
 
 ## Child-safety baseline
 

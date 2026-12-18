@@ -64,14 +64,11 @@ npm run dev</code></pre>
       } else {
         help.hidden = true;
         help.style.display = 'none';
-        const appScript = document.createElement('script');
-        appScript.type = 'module';
-        appScript.src = '/src/main.tsx';
-        document.body.append(appScript);
         window.setTimeout(() => {
           if (document.body.dataset.appReady !== 'true') showStartupHelp(false);
         }, 4000);
       }
     </script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

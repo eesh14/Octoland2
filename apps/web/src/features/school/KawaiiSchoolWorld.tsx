@@ -14,7 +14,7 @@ export default function KawaiiSchoolWorld({ avatar, className }: Props) {
     <section className="kawaii-world-frame">
       <iframe
         className="kawaii-world-iframe"
-        src={`/kawaii-mini-world.html?${params.toString()}`}
+        src={`${import.meta.env.BASE_URL}kawaii-mini-world.html?${params.toString()}`}
         title="Octoland Kawaii Mini World"
         allow="fullscreen"
       />

@@ -2,7 +2,7 @@ export type HealthResponse = {
   service: 'octoland-api';
   status: 'ok';
   multiplayer: 'not-configured';
-  database: 'not-configured';
+  database: 'configured' | 'not-configured';
 };
 
 export type AvatarConfig = {
