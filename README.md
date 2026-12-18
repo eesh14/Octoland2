@@ -23,11 +23,12 @@ Octoland is a school-world game for ages 12–18. Players choose their class bef
 ### Main game
 
 - `apps/web` is the main game entry point. Players choose a class from grades 7–12 and an avatar before entering the pixel-art school. The playable school has an entrance lobby, corridors, stairs, three upper floors, and a selected classroom. Use WASD/arrow keys or the on-screen controls to move; press E near a door or staircase to interact. Walls, furniture, classmates, and the teacher block player movement.
+- The React app includes student/teacher account demo screens. Student signup and login use an `OL` plus 3-digit code (for example `OL435`). Accounts and the active session are currently stored in browser `localStorage`; they are not server-authenticated. The app clearly labels this mode as demo and does not claim real account security.
 - The React app includes quest and classmates screens. Those screens currently use local in-browser state; there is no account-backed progress, live multiplayer, or delivered chat yet. Open text chat and public room discovery remain off.
 - The root `index.html`, served by `npm run dev:prototype`, is a separate legacy visual prototype. Use `npm run dev` for the main game.
 - `apps/server` is a separate API process with a health endpoint. Its response explicitly marks the database and multiplayer services as not configured.
 - The profile migration is a starting point for private, owner-only avatar/profile data. It has not been applied to a Supabase project.
-- Authentication, persisted profiles, and multiplayer are **not implemented yet**. The client must not imply that these services are active.
+- Server-authenticated accounts, persisted profiles, and multiplayer are **not implemented yet**. The current browser-demo account flow must not be treated as secure authentication or as a source of authoritative identity.
 
 ## Stack and boundaries
 
