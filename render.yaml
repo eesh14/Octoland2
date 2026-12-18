@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: octoland-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build --workspace=@octoland/server
+    startCommand: npm run start --workspace=@octoland/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: WEB_ORIGINS
+        value: http://127.0.0.1:5173,https://eesh14.github.io

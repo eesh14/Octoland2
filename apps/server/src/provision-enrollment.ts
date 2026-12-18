@@ -15,9 +15,12 @@ function failUsage(): never {
 }
 
 const supabaseUrl = process.env.SUPABASE_URL?.trim();
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-if (!supabaseUrl || !serviceRoleKey) {
-  throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in apps/server/.env first.');
+const supabaseSecretKey = (
+  process.env.SUPABASE_SECRET_KEY
+  ?? process.env.SUPABASE_SERVICE_ROLE_KEY
+)?.trim();
+if (!supabaseUrl || !supabaseSecretKey) {
+  throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY in apps/server/.env first.');
 }
 
 const [roleInput, codeInput, classroomInput, ...extra] = process.argv.slice(2);
@@ -41,7 +44,7 @@ const validClassroom = role === 'teacher'
 if (!role || !code || !validCode || !validClassroom) failUsage();
 
 const activationCode = randomBytes(24).toString('hex').toUpperCase();
-const supabase = createClient(supabaseUrl, serviceRoleKey, {
+const supabase = createClient(supabaseUrl, supabaseSecretKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const { error } = await supabase.from('account_enrollment_codes').insert({

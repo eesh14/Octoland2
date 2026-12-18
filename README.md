@@ -57,7 +57,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the main React game at `http://localhost:5173` and the API at `http://localhost:3001`. Vite proxies `/api` requests to the local API. To enable account access, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_URL`. Copy `apps/server/.env.example` to `apps/server/.env` and set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the allowed `WEB_ORIGINS`. Apply the migrations in order before creating accounts. The service-role key belongs only on the API server. `npm run dev:prototype` serves the separate root `index.html` visual prototype at `http://localhost:5173`.
+`npm run dev` starts the main React game at `http://localhost:5173` and the API at `http://localhost:3001`. Vite proxies `/api` requests to the local API. To enable account access locally, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL` (leave it blank to use Vite's local `/api` proxy). Copy `apps/server/.env.example` to `apps/server/.env` and set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and the allowed `WEB_ORIGINS`. Apply the migrations in order before creating accounts. The Supabase secret key belongs only in the API host's private environment, never in the browser app or GitHub Pages variables. `npm run dev:prototype` serves the separate root `index.html` visual prototype at `http://localhost:5173`.
 
 Useful commands:
 
@@ -71,10 +71,11 @@ The standalone prototype uses Three.js from a CDN and needs internet access. Ope
 ## Supabase setup
 
 1. Create a Supabase project and complete the guardian-consent and account model decisions before enrolling real students.
-2. Set the web and API environment variables described above. The GitHub Pages workflow builds `apps/web` with the `/Octoland2/` base path and deploys it to the project URL. Add repository Actions variables `VITE_API_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` to enable account access; without them, account actions remain disabled. Deploy the API separately and allow the Pages origin in `WEB_ORIGINS`; Pages itself is static and cannot host the API.
-3. Apply both migrations in `supabase/migrations` using the Supabase CLI after reviewing them.
-4. Have a trusted school administrator pre-provision each school-issued account code. With the API environment configured, run `npm run provision-code --workspace=@octoland/server -- student OL435 7А` for a student or `npm run provision-code --workspace=@octoland/server -- teacher TCH01` for a teacher. The tool stores only SHA-256 digests and prints a random one-time activation code once; deliver it privately and do not reuse it.
-5. Keep service-role credentials on trusted server infrastructure only. Never put them in the browser app.
+2. Deploy the API to Render from the repository's `render.yaml` Blueprint. Set `SUPABASE_URL` and a newly rotated `SUPABASE_SECRET_KEY` when Render prompts for private values; keep the Pages origin in `WEB_ORIGINS`. GitHub Pages is static and cannot host the API.
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_URL` (the Render service URL, without a trailing slash), `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`. The Pages workflow builds `apps/web` with the `/Octoland2/` base path; account buttons remain disabled until these public build variables are configured.
+4. Apply both migrations in `supabase/migrations` using the Supabase CLI after reviewing them.
+5. Have a trusted school administrator pre-provision each school-issued account code. With the API environment configured, run `npm run provision-code --workspace=@octoland/server -- student OL435 7А` for a student or `npm run provision-code --workspace=@octoland/server -- teacher TCH01` for a teacher. The tool stores only SHA-256 digests and prints a random one-time activation code once; deliver it privately and do not reuse it.
+6. Keep `SUPABASE_SECRET_KEY` on trusted API infrastructure only. Never put it in the browser app, Pages build variables, or source control. If a secret key has been shared or committed, revoke it and issue a new one.
 
 The migrations enable Row Level Security, bind profile roles and codes to server-controlled JWT app metadata, and permit each authenticated account to access only its own profile. They do not configure guardian consent, teacher authorization workflows, multiplayer visibility, or public profile discovery.
 

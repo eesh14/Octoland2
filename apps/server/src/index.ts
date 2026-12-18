@@ -45,7 +45,8 @@ app.get('/api/health', (_request, response) => {
   response.json(health);
 });
 
-const server = app.listen(port, '127.0.0.1', () => {
+const host = process.env.HOST ?? '127.0.0.1';
+const server = app.listen(port, host, () => {
   console.info(`Octoland API listening on http://localhost:${port}`);
 });
 

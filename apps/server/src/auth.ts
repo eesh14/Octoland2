@@ -3,12 +3,15 @@ import { Router } from 'express';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.SUPABASE_URL?.trim();
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-if (Boolean(supabaseUrl) !== Boolean(serviceRoleKey)) {
-  console.error('Both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to enable account registration.');
+const supabaseSecretKey = (
+  process.env.SUPABASE_SECRET_KEY
+  ?? process.env.SUPABASE_SERVICE_ROLE_KEY
+)?.trim();
+if (Boolean(supabaseUrl) !== Boolean(supabaseSecretKey)) {
+  console.error('Both SUPABASE_URL and SUPABASE_SECRET_KEY are required to enable account registration.');
 }
-const admin = supabaseUrl && serviceRoleKey
-  ? createClient(supabaseUrl, serviceRoleKey, {
+const admin = supabaseUrl && supabaseSecretKey
+  ? createClient(supabaseUrl, supabaseSecretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
   : null;
