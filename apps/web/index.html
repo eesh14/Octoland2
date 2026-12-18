@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f8ff" />
+    <meta
+      name="description"
+      content="Octoland — 12–18 насны сурагчдад зориулсан сургуулийн ертөнцийн тоглоом."
+    />
+    <title>Octoland · Сургуулийн ертөнц</title>
+  </head>
+  <body>
+    <main id="startup-help" role="status" aria-live="polite">
+      <div class="startup-card">
+        <div class="startup-mark" aria-hidden="true">O</div>
+        <p class="startup-kicker">OCTOLAND · PIXEL SCHOOL</p>
+        <h1 id="startup-title">Тоглоом ачаалж байна…</h1>
+        <p id="startup-message">Үндсэн тоглоомыг эхлүүлэхэд түр хүлээнэ үү.</p>
+        <div id="startup-steps" hidden>
+          <p>Төслийн хавтсанд терминал нээгээд дараах командыг ажиллуулна:</p>
+          <pre><code>npm install
+npm run dev</code></pre>
+          <p>Дараа нь <strong>http://localhost:5173</strong> хаягаар тоглоомоо нээнэ үү.</p>
+        </div>
+        <p id="startup-footnote">Дэлгэц ачаалагдахгүй удвал тоглоомыг хөгжүүлэлтийн серверээр нээнэ үү.</p>
+      </div>
+    </main>
+    <div id="root"></div>
+    <style>
+      #startup-help{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:24px;background:repeating-linear-gradient(0deg,#f3ead4 0 39px,#e6dcc4 39px 40px);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#293d57}
+      .startup-card{width:min(100%,520px);border:4px solid #293d57;padding:clamp(22px,6vw,42px);background:#fff7df;box-shadow:8px 8px 0 #293d57}
+      .startup-mark{display:grid;width:44px;height:44px;place-items:center;border:3px solid #293d57;background:#e8bd62;font-size:26px;font-weight:950;box-shadow:4px 4px 0 #293d57}
+      .startup-kicker{margin:24px 0 8px;color:#7a694f;font-size:10px;font-weight:900;letter-spacing:1.5px}
+      .startup-card h1{margin:0;font-size:clamp(22px,5vw,32px);line-height:1.25}
+      .startup-card p{font-size:13px;line-height:1.7}
+      .startup-card pre{overflow:auto;border:2px solid #293d57;padding:12px;background:#293d57;color:#fff7df;font-size:13px;line-height:1.8}
+      #startup-footnote{margin-top:22px;border-top:2px solid #dfd1b3;padding-top:12px;color:#756b5a;font-size:10px}
+      #root:empty{display:none}
+    </style>
+    <script>
+      const help = document.getElementById('startup-help');
+      const title = document.getElementById('startup-title');
+      const message = document.getElementById('startup-message');
+      const steps = document.getElementById('startup-steps');
+
+      function showStartupHelp(isFileOpen) {
+        help.hidden = false;
+        help.style.display = 'grid';
+        document.getElementById('root').hidden = true;
+        if (isFileOpen) {
+          title.textContent = 'Тоглоомыг шууд файлаас нээх боломжгүй';
+          message.textContent = 'Энэ дэлгэц TypeScript болон React ашигладаг тул тоглуулахын өмнө Vite хөгжүүлэлтийн серверээр эхлүүлэх шаардлагатай.';
+          steps.hidden = false;
+        } else {
+          title.textContent = 'Тоглоом ачаалж чадсангүй';
+          message.textContent = 'Хөгжүүлэлтийн сервер ажиллаж байгаа эсэхийг шалгаад хуудсыг дахин ачаална уу.';
+          steps.hidden = false;
+        }
+      }
+
+      if (window.location.protocol === 'file:') {
+        showStartupHelp(true);
+      } else {
+        help.hidden = true;
+        help.style.display = 'none';
+        const appScript = document.createElement('script');
+        appScript.type = 'module';
+        appScript.src = '/src/main.tsx';
+        document.body.append(appScript);
+        window.setTimeout(() => {
+          if (document.body.dataset.appReady !== 'true') showStartupHelp(false);
+        }, 4000);
+      }
+    </script>
+  </body>
+</html>

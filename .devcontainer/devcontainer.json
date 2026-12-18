@@ -1,0 +1,6 @@
+{
+  "name": "Octoland Node.js",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [5173, 3001],
+  "postCreateCommand": "npm install --global npm@10.9.2 && npm install"
+}

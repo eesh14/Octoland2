@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Octoland — Chibi School Life</title>
+<style>
+:root{--ink:#1d3a66;--glass:#1f4a86d9;--line:#ffffff80;--accent:#ff8fbd;--gold:#ffd45e}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;background:#9edcff}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;padding:env(safe-area-inset-top,0) 0 0}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:9px 14px;backdrop-filter:blur(8px);box-shadow:0 4px 16px #1d376640;text-shadow:0 1px 3px #1d376688}
+#brand{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));font-weight:900;font-size:14px}
+#quest{position:absolute;left:14px;top:calc(60px + env(safe-area-inset-top,0px));font-weight:800;min-width:250px}
+#quest small{display:block;opacity:.85;font-size:11px;margin-bottom:3px}
+#bar{height:8px;border-radius:9px;background:#ffffff40;margin-top:7px;overflow:hidden}#fill{height:100%;width:0;background:linear-gradient(90deg,#ff8fbd,#ffd45e);transition:width .4s}
+#energy-bar{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10px}#energy-track{height:6px;flex:1;overflow:hidden;border-radius:8px;background:#ffffff40}#energy-fill{height:100%;width:100%;border-radius:8px;background:linear-gradient(90deg,#64d9ff,#a6f2dc);transition:width .3s}
+#stats{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));font-weight:800}
+#hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:13px}
+#talk{position:absolute;left:50%;bottom:74px;transform:translateX(-50%) scale(.9);opacity:0;transition:.2s;background:#fffaf2f2;color:var(--ink);border:2px solid #ff8fbd;border-radius:22px;padding:12px 18px;max-width:min(90vw,440px);box-shadow:0 8px 28px #1d376655;text-shadow:none;font-weight:700;line-height:1.4;text-align:center}
+#talk b{display:block;color:#e0488f;font-size:14px;margin-bottom:2px}
+#room-actions{position:absolute;right:14px;bottom:74px;display:flex;gap:8px;pointer-events:auto}
+#room-actions button{display:none;border:2px solid #fff;background:#fffaf2f2;color:var(--ink);font-size:12px;padding:10px 14px;box-shadow:0 4px 16px #1d376640}
+#actions{position:fixed;z-index:4;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:none;gap:7px;pointer-events:auto}
+#actions button{border:2px solid #ffffff;background:#fffaf2e8;color:var(--ink);font-size:11px;padding:10px 12px;box-shadow:0 4px 16px #1d376640}
+#actions button:disabled{opacity:.48;cursor:not-allowed}
+#action-state{position:absolute;right:14px;top:calc(108px + env(safe-area-inset-top,0px));display:none;font-size:10px;font-weight:900}
+#class-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.class-choice{padding:10px 6px;border:2px solid #e2e9f2;border-radius:13px;background:#fff;color:var(--ink);font-size:12px;box-shadow:none}
+.class-choice[aria-pressed=true]{border-color:#e66a9a;background:#fff1f7;box-shadow:0 0 0 2px #e66a9a30}
+#class-description{min-height:18px;color:#71829b;font-size:11px}
+#task-box{position:fixed;z-index:4;top:calc(148px + env(safe-area-inset-top,0px));left:14px;display:none;width:min(250px,52vw);pointer-events:none}
+#task-box small{display:block;font-size:10px;opacity:.86}
+#task-box strong{font-size:12px}
+#class-chat{position:fixed;z-index:5;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:none;width:min(92vw,480px);transform:translateX(-50%);padding:11px;border:2px solid #f3bdd4;border-radius:17px;background:#fffaf2f2;color:var(--ink);box-shadow:0 8px 26px #1d376655;pointer-events:auto}
+#class-chat label{display:block;margin-bottom:7px;color:#7a6381;font-size:10px;font-weight:900}
+#class-chat form{display:flex;gap:7px}
+#class-chat input{flex:1;min-width:0;border:1px solid #d5e0f0;border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+#class-chat select{max-width:120px;border:1px solid #d5e0f0;border-radius:10px;padding:8px;background:#fff;color:var(--ink);font:inherit;font-size:11px}
+#class-chat button{padding:9px 13px;font-size:12px}
+#chat-note{margin-top:7px;color:#73839a;font-size:9px;line-height:1.4}
+body.in-class #talk{bottom:250px}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#bfe4ffcc,#ffd6e8cc);color:var(--ink)}
+.panel{background:#fffaf2f5;padding:clamp(20px,4vw,32px);border-radius:30px;width:min(92vw,520px);max-height:calc(100dvh - 24px);overflow:auto;text-align:center;box-shadow:0 15px 50px #294b7a55;border:3px solid #ffffff}
+.panel h1{margin:0;color:#2362a5;font-size:34px;letter-spacing:.5px}.panel p{line-height:1.5;margin:10px 0}
+button{border:0;border-radius:99px;background:linear-gradient(135deg,#ff8fbd,#e0488f);color:#fff;font-weight:900;font-size:16px;padding:13px 26px;cursor:pointer;font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2362a5;outline-offset:3px}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#6782a8}
+.avatar-preview{display:grid;place-items:center;width:76px;height:76px;margin:12px auto;border:4px solid #fff;border-radius:24px;background:linear-gradient(145deg,var(--avatar-hair,#ffe4f0),var(--avatar-uniform,#d8ecff));box-shadow:0 5px 16px #294b7a22;font-size:42px}
+.field-label{display:block;margin:14px 0 7px;text-align:left;font-size:13px;font-weight:900}
+#nickname{width:100%;border:2px solid #d5e0f0;border-radius:14px;padding:12px 14px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:16px}
+.option-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.swatch,.style-option{width:42px;height:42px;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #cad6e7;transition:transform .15s,box-shadow .15s}
+.swatch[aria-pressed=true],.style-option[aria-pressed=true]{box-shadow:0 0 0 3px #2362a5;transform:translateY(-2px)}
+.swatch{background:var(--swatch);font-size:0}
+.style-option{width:auto;height:auto;padding:8px 13px;background:#edf3fb;color:var(--ink);font-size:13px}
+.privacy-note{font-size:12px!important;color:#617491;margin:12px 0!important}
+#play{width:100%;margin-top:8px}
+#profile{position:absolute;right:14px;top:calc(60px + env(safe-area-inset-top,0px));font-size:12px;font-weight:800}
+#mode{position:absolute;right:14px;bottom:16px;font-size:11px;font-weight:800;opacity:.9}
+#touch{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none}
+#touch button{pointer-events:auto;width:54px;height:54px;padding:0;background:#ffffffaa;color:#28558a;border:2px solid #fff;font-size:20px}
+.pad{display:grid;grid-template-columns:repeat(3,54px);gap:3px}.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+@media(max-width:700px){#touch{display:flex}#hint,#mode{display:none}#talk{bottom:160px}body.in-class #talk{bottom:330px}#room-actions{left:50%;right:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);white-space:nowrap}#class-chat{bottom:calc(142px + env(safe-area-inset-bottom,0px))}#class-chat select{max-width:92px;padding:7px 4px;font-size:10px}#class-chat input{font-size:12px}#class-chat button{padding:8px 9px;font-size:11px}#profile{top:calc(108px + env(safe-area-inset-top,0px));right:12px;font-size:10px;padding:7px 10px}#quest{min-width:0;width:min(58vw,250px);font-size:12px;padding:9px 11px}#quest small{font-size:10px}#stats{right:12px;padding:8px 11px}}
+@media(max-width:700px){#actions{left:50%;right:auto;bottom:calc(81px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);gap:5px}#actions button{padding:9px 10px;font-size:10px}#action-state{top:calc(145px + env(safe-area-inset-top,0px));right:10px}#task-box{top:calc(170px + env(safe-area-inset-top,0px));left:10px;width:min(205px,53vw)}}
+@media(max-width:390px){#actions button{padding:8px 7px;font-size:9px}#quest{width:53vw}}
+@media(max-height:650px){.panel{padding:16px}.avatar-preview{width:56px;height:56px;margin:7px auto;font-size:32px}.field-label{margin:9px 0 5px}.privacy-note{margin:8px 0!important}}
+</style></head><body>
+<div id="hud">
+<div id="brand" class="pill">🏫 OCTOLAND · OCTOLEARN LONDON SCHOOL</div>
+<div id="quest" class="pill"><small>⭐ Өдрийн даалгавар</small><span id="quest-title">Ангийн даалгавраа гүйцэтгэ!</span> <span id="progress">0 / 3</span><div id="bar"><div id="fill"></div></div><div id="energy-bar">⚡ Энерги <span id="energy-value">100</span><div id="energy-track"><div id="energy-fill"></div></div></div></div>
+<div id="stats" class="pill">🎒 ⭐ <span id="stars">0</span> · ✨ <span id="xp">0</span> EXP</div>
+<div id="profile" class="pill">👤 <span id="profile-name">Зочин</span></div>
+<div id="action-state" class="pill">🏫 5А анги · Зогсож байна</div>
+<div id="task-box" class="pill"><small id="room-title">📖 5А анги · Өдрийн хичээл</small><strong id="task-message">Ширээндээ ойртоод даалгавар эхлүүлээрэй</strong></div>
+<div id="talk"></div>
+<div id="room-actions"><button id="enter-class" type="button">🚪 Ангид орох</button><button id="leave-class" type="button">↩ Сургуулийн гадаа</button></div>
+<section id="class-chat" aria-label="Багштай бичгээр харилцах demo">
+<label for="class-message">💬 Ангийнхандаа бичих · локал demo</label>
+<form id="class-chat-form"><select id="class-recipient" aria-label="Мессеж хүлээн авагч"><option>Номин</option><option>Тэмүүлэн</option><option>Сондор</option><option>Багш</option></select><input id="class-message" maxlength="160" autocomplete="off" placeholder="Зурвасаа бичээрэй..." aria-label="Ангийнхандаа бичих мессеж"><button type="submit">Илгээх</button></form>
+<div id="chat-note">Демо зурвас зөвхөн энэ төхөөрөмжид харагдана. Ангийнханд хүрэхгүй, хадгалагдахгүй.</div>
+</section>
+<div id="hint" class="pill">WASD / сум — алхах · SPACE — ярилцах · SHIFT — гүйх</div>
+<div id="mode" class="pill">DEMO · ганцаарчилсан туршилт</div>
+</div>
+<div id="touch"><div class="pad"><button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><button data-k=" ">♡</button></div>
+<div id="actions"><button id="sit-action" type="button">🪑 Суух</button><button id="jump-action" type="button">⬆ Үсрэх</button><button id="sleep-action" type="button">😴 Амрах</button><button id="task-action" type="button" disabled>📖 Даалгавар</button></div>
+<div id="intro"><form id="avatar-form" class="panel">
+<div class="eyebrow">Octolearn London School · demo</div><div style="font-size:40px;margin-top:8px">🏫🎀📚</div><h1>OCTOLAND</h1>
+<p>Дүрээ бүтээгээд, өөрийн ангиа сонгон сургуулийн ертөнцөд ороорой.</p>
+<span class="field-label">Өөрийн анги</span>
+<div id="class-picker" role="group" aria-label="Сургуулийн анги сонгох">
+<button type="button" class="class-choice" data-class="4А" aria-pressed="false">4А</button><button type="button" class="class-choice" data-class="4Б" aria-pressed="false">4Б</button><button type="button" class="class-choice" data-class="5А" aria-pressed="true">5А</button><button type="button" class="class-choice" data-class="5Б" aria-pressed="false">5Б</button><button type="button" class="class-choice" data-class="6А" aria-pressed="false">6А</button><button type="button" class="class-choice" data-class="6Б" aria-pressed="false">6Б</button>
+</div><div id="class-description">5А · Байгаль, математик, хамтын хичээл</div>
+<div class="avatar-preview" id="avatar-preview" aria-hidden="true">🧑🏻‍🎓</div>
+<label class="field-label" for="nickname">Тоглоомын хоч</label>
+<input id="nickname" name="nickname" maxlength="16" autocomplete="off" value="Зочин" aria-describedby="privacy-note">
+<span class="field-label">Үсний өнгө</span>
+<div class="option-row" id="hair-options" aria-label="Үсний өнгө сонгох">
+<button type="button" class="swatch" style="--swatch:#ff83bd" data-hair="ff83bd" aria-label="Ягаан үс" aria-pressed="true"></button>
+<button type="button" class="swatch" style="--swatch:#5b382e" data-hair="5b382e" aria-label="Бор үс" aria-pressed="false"></button>
+<button type="button" class="swatch" style="--swatch:#342b58" data-hair="342b58" aria-label="Нил ягаан үс" aria-pressed="false"></button>
+<button type="button" class="swatch" style="--swatch:#4e91d8" data-hair="4e91d8" aria-label="Цэнхэр үс" aria-pressed="false"></button>
+</div>
+<span class="field-label">Хувцасны өнгө</span>
+<div class="option-row" id="uniform-options" aria-label="Хувцасны өнгө сонгох">
+<button type="button" class="swatch" style="--swatch:#1d2f6e" data-uniform="1d2f6e" aria-label="Хөх хувцас" aria-pressed="true"></button>
+<button type="button" class="swatch" style="--swatch:#e66a91" data-uniform="e66a91" aria-label="Ягаан хувцас" aria-pressed="false"></button>
+<button type="button" class="swatch" style="--swatch:#4f9a78" data-uniform="4f9a78" aria-label="Ногоон хувцас" aria-pressed="false"></button>
+</div>
+<span class="field-label">Дүрийн хэв маяг</span>
+<div class="option-row" id="style-options" aria-label="Дүрийн хэв маяг сонгох">
+<button type="button" class="style-option" data-style="bow" aria-pressed="true">🎀 Тууз</button>
+<button type="button" class="style-option" data-style="spiky" aria-pressed="false">⚡ Сэрвээ</button>
+<button type="button" class="style-option" data-style="long" aria-pressed="false">✨ Урт үс</button>
+<button type="button" class="style-option" data-style="fox" aria-pressed="false">🦊 Үнэг</button>
+</div>
+<p class="privacy-note" id="privacy-note">Жинхэнэ нэр, утас, сургуулийнхаа мэдээллийг бүү оруулаарай. Энэ demo таны мэдээллийг серверт илгээхгүй.</p>
+<button id="play" type="submit">Сургууль руу орох 💙</button>
+</form></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9edcff);scene.fog=new THREE.Fog(0xb4e2ff,40,110);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x7a8bb0,1.9));
+const sun=new THREE.DirectionalLight(0xfff0d8,2.6);sun.position.set(-18,34,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:100});scene.add(sun);
+const M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const white=M(0xf8fbff),navy=M(0x1b2f58),blue=M(0x1c4e89),orange=M(0xf07832),glass=M(0x8bd9ff,.25),pink=M(0xff8cba);
+function mesh(g,m,x,y,z,p=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+const box=(m,x,y,z,a,b,c,p)=>mesh(new THREE.BoxGeometry(a,b,c),m,x,y,z,p);
+const ball=(m,x,y,z,a,b=a,c=a,p)=>{const o=mesh(new THREE.SphereGeometry(1,24,16),m,x,y,z,p);o.scale.set(a,b,c);return o};
+const cyl=(m,x,y,z,rt,rb,h,p)=>mesh(new THREE.CylinderGeometry(rt,rb,h,12),m,x,y,z,p);
+function signTex(lines,w,h,bg,fg,fs=44){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font='900 '+fs+'px sans-serif';x.textAlign='center';x.textBaseline='middle';lines.forEach((l,i)=>x.fillText(l,256,c.height/2+(i-(lines.length-1)/2)*(fs*1.3)));return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})}
+// ground: grass + checkered plaza
+box(M(0x93dc8a),0,-.65,0,100,1,100);
+{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#eef2f8';x.fillRect(0,0,64,64);x.fillStyle='#dfe8f4';x.fillRect(0,0,32,32);x.fillRect(32,32,32,32);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(17,13);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(52,40),new THREE.MeshStandardMaterial({map:t,roughness:.35}));p.rotation.x=-Math.PI/2;p.position.y=.02;p.receiveShadow=true;scene.add(p)}
+// main building
+box(white,0,7,-22,34,14,12);box(orange,-12,7,-15.85,6,14,.25);box(orange,12,7,-15.85,6,14,.25);box(blue,0,11.6,-15.7,10,5,.3);
+const nameSign=new THREE.Mesh(new THREE.PlaneGeometry(9,3.6),signTex(['OCTOLEARN','LONDON SCHOOL'],9,3.6,'#1c4e89','#ffffff',46));nameSign.position.set(0,11.6,-15.5);scene.add(nameSign);
+for(let f=0;f<3;f++)for(let x=-8;x<=8;x+=4){if(f===2&&Math.abs(x)<5)continue;box(glass,x,3+f*4,-15.78,2.6,2.5,.18);box(white,x,3+f*4,-15.6,2.6,.1,.1)}
+box(blue,0,2,-15.4,10,4,.35);box(glass,0,1.6,-15.15,3.4,3,.1);box(white,0,14.2,-22,35,.5,12);
+for(let i=0;i<5;i++)box(M(0xc9d3e4),0,.18+i*.22,-10-i*.7,12,.25,1.3);
+const motto=new THREE.Mesh(new THREE.PlaneGeometry(4,2.4),signTex(['DREAM','LEARN','GROW'],4,2.4,'#ffffff','#2b57a0',40));motto.position.set(-12,8,-15.6);scene.add(motto);
+for(const x of[-21,21]){cyl(M(0x8997aa),x,3,-7,.09,.09,6);box(blue,x+1,4.8,-7,2,.8,.12)}
+function wing(x,z,col){box(M(col),x,3,z,11,6,9);box(M(0x4d79ba),x,6.4,z,11.6,.5,9.6);for(const xx of[-3,0,3])box(glass,x+xx,3,z+4.56,1.7,2.3,.1)}
+wing(-27,-20,0xf6c5dc);wing(27,-20,0xd8c9f7);
+// trees, blossoms, flowers
+function tree(x,z,s=1){cyl(M(0x936342),x,s,z,.22*s,.32*s,2*s);[0x6bc77d,0x81d88c,0x55b96f].forEach((c,i)=>ball(M(c),x+(i-1)*.55*s,2*s+i*.3,z,.95*s,.8*s,.9*s))}
+for(let i=0;i<20;i++){const x=-40+i*4.2;tree(x,14,.9+(i%3)*.1);if(Math.abs(x)>26)tree(x,-4,.8)}
+for(const x of[-18,-13,15,20]){cyl(M(0x98704f),x,2,3,.18,.26,4);[0,1,2,3,4].forEach(j=>ball(M(j%2?0xffb6d5:0xffc9e0),x+(j-2)*.6,4.2+Math.sin(j*1.7)*.35,3+Math.cos(j)*.4,.9,.75,.85))}
+for(const x of[-9,9]){box(M(0x986849),x,.65,-2,3,.2,.8);for(const dx of[-1.2,1.2])cyl(M(0x8d8d9c),x+dx,.35,-2,.08,.08,.7)}
+for(let x=-22;x<=22;x+=4){box(M(0x9dca8b),x,.25,12,2.6,.45,1.3);for(let j=0;j<4;j++)ball(M([0xff7eb8,0xffd45e,0xb69cff][j%3]),x-1+j*.65,.65,12,.22,.2,.22)}
+// Entry walkway, courtyard lamps, garden beds and a small play corner.
+for(let i=0;i<8;i++){const tile=box(M(i%2?0xe9dfca:0xf4ead5),0,.035,-11-i*1.25,9,.07,1.12);tile.receiveShadow=true}
+for(const x of[-15,15])for(const z of[-11,1,13]){cyl(M(0x665d63),x,2.2,z,.13,.16,4.4);cyl(M(0xffd76c),x,4.5,z,.42,.55,.3);const glow=new THREE.PointLight(0xffd98b,3,8);glow.position.set(x,4.4,z);scene.add(glow)}
+for(const x of[-24,-18,18,24]){box(M(0x83b96c),x,.3,8,4,.55,2);for(let j=0;j<7;j++){const flower=ball(M([0xff83bd,0xffd45e,0xa88be0,0xffffff][j%4]),x-1.6+j*.52,.7,8,.2,.18,.2);flower.castShadow=false}}
+box(M(0x74bd72),-20,.15,-1,5,.3,7);box(M(0x74bd72),20,.15,-1,5,.3,7);
+for(const x of[-21,21]){box(M(0x6bbbe3),x,.4,1,4,.3,.45);for(const z of[0,2]){box(M(0xf4f0e2),x-1.7,.85,z,.18,1.2,.18);box(M(0xf4f0e2),x+1.7,.85,z,.18,1.2,.18)}box(M(0xffcc63),x,1.5,1,3.8,.18,.18)}
+box(blue,-8,2.1,-13.8,5.5,2.2,.3);const schoolSignText=new THREE.Mesh(new THREE.PlaneGeometry(4.7,1.45),signTex(['5А–6Б','АНГИУД'],4.7,1.45,'#1c4e89','#ffffff',46));schoolSignText.position.set(-8,2.15,-13.62);scene.add(schoolSignText);
+// fountain
+const fount=new THREE.Group();fount.position.set(0,0,-6.5);scene.add(fount);cyl(M(0xdfe6f2),0,.3,0,2.4,2.6,.6,fount);cyl(M(0x7fd3ff,.1),0,.62,0,2.2,2.2,.1,fount);cyl(M(0xdfe6f2),0,1.2,0,.35,.45,1.4,fount);ball(M(0x9fe0ff,.1),0,2.1,0,.5,.3,.5,fount);
+const drops=[];for(let i=0;i<10;i++){const d=ball(M(0xbdeaff,.1),0,2,0,.12);drops.push(d)}
+// clouds
+const clouds=[];for(let i=0;i<7;i++){const g=new THREE.Group();for(let j=0;j<4;j++)ball(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,fog:false}),j*1.3-2,Math.sin(j)*.4,0,1.5-Math.abs(j-1.5)*.25,1,1,g);g.position.set(-60+i*20,24+(i%3)*4,-45+(i%2)*20);scene.add(g);clouds.push(g)}
+// petals
+const PN=260,pp=new Float32Array(PN*3),pv=[];for(let i=0;i<PN;i++){pp.set([(Math.random()-.5)*60,Math.random()*16,(Math.random()-.5)*50],i*3);pv.push(.5+Math.random()*.8)}
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:0xffb3d3,size:.22,transparent:true,opacity:.9})));
+// chibi builder: big head, big glossy eyes, uniform vest + tie
+function chibi(x,z,o,parent=scene){
+ const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
+ const skin=M(0xffe4d2,.55),hair=M(o.h,.45),eye=M(o.e,.2),tartan=M(0x2b4377),vest=M(o.uniform||0x1d2f5c);
+ const legs=[],arms=[],torso=new THREE.Group();g.add(torso);
+ for(const s of[-1,1]){const l=new THREE.Group();l.position.set(s*.2,.5,0);g.add(l);cyl(o.p?navy:skin,0,-.16,0,.1,.11,.32,l);cyl(white,0,-.34,0,.11,.11,.14,l);ball(M(0x1a2236),0,-.45,.05,.15,.09,.22,l);legs.push(l);
+  const a=new THREE.Group();a.position.set(s*.46,1.2,0);g.add(a);cyl(white,0,-.12,0,.09,.09,.3,a);ball(skin,0,-.3,0,.1,.1,.1,a);arms.push(a)}
+ ball(vest,0,.98,0,.38,.42,.27,torso);box(white,0,1.12,.24,.22,.4,.05,torso);box(M(o.tie||0xf07832),0,1.06,.285,.09,.36,.04,torso);
+ if(!o.p)cyl(tartan,0,.62,0,.3,.46,.36,torso);else cyl(navy,0,.62,0,.3,.32,.3,torso);
+ const hd=new THREE.Group();hd.position.y=0;g.add(hd);
+ ball(skin,0,1.75,0,.8,.74,.7,hd);
+ ball(hair,0,1.86,-.08,.86,.78,.76,hd);
+ for(let i=0;i<7;i++){const t=(i-3)/3;ball(hair,t*.62,2.05-Math.abs(t)*.18,.5,.2,.26,.16,hd)}
+ for(const s of[-1,1]){ball(eye,s*.27,1.68,.6,.16,.21,.07,hd);ball(M(0x15122a,.3),s*.27,1.66,.65,.085,.12,.04,hd);ball(white,s*.31,1.76,.68,.045,.055,.03,hd);ball(white,s*.23,1.6,.68,.025,.03,.02,hd);ball(M(0xff9aa8),s*.5,1.5,.5,.1,.06,.04,hd)}
+ ball(M(0xd66f6f),0,1.45,.68,.07,.035,.03,hd);
+ if(o.g){for(const s of[-1,1]){const r=mesh(new THREE.TorusGeometry(.2,.03,8,20),M(o.g),s*.27,1.68,.69,hd);r.scale.set(1,1.1,.4)}box(M(o.g),0,1.7,.7,.14,.03,.03,hd)}
+ const st=o.s;
+ if(st==='bob'||st==='long'){for(const s of[-1,1])ball(hair,s*.68,1.45,-.02,.22,st==='long'?.8:.5,.3,hd)}
+ if(st==='long'){ball(hair,0,1.2,-.42,.7,.95,.3,hd)}
+ if(st==='spiky'){for(let i=0;i<6;i++){const c=cyl(hair,(i-2.5)*.22,2.6,-.1,0,.17,.5,hd);c.rotation.z=(i-2.5)*.18;c.rotation.x=-.3}}
+ if(st==='twin'){for(const s of[-1,1]){ball(hair,s*.88,1.5,-.05,.3,.62,.3,hd);ball(M(0xe03a3a),s*.82,2.05,-.05,.1,.1,.1,hd)}}
+ if(st==='buns'){for(const s of[-1,1]){ball(hair,s*.55,2.55,-.05,.3,.3,.3,hd);ball(M(0x6f5aa8),s*.55,2.6,-.05,.17,.17,.17,hd)}}
+ if(st==='fox'){for(const s of[-1,1]){const e=cyl(hair,s*.5,2.65,0,0,.26,.6,hd);e.rotation.z=-s*.25;cyl(M(0xffe9e0),s*.5,2.62,.08,0,.14,.4,hd).rotation.z=-s*.25}ball(hair,0,.5,-.6,.25,.28,.55,g);ball(white,0,.42,-.95,.18,.2,.2,g);for(const s of[-1,1])ball(hair,s*.68,1.4,-.05,.22,.6,.3,hd)}
+ if(st==='horns'){for(const s of[-1,1]){const h=cyl(M(0xd9c6a8),s*.5,2.6,0,.04,.14,.5,hd);h.rotation.z=-s*.4}for(const s of[-1,1])ball(hair,s*.68,1.5,-.02,.22,.55,.3,hd)}
+ if(st==='butterfly'){const w=M(0x3a7bff,.3);for(const s of[-1,1]){const b=ball(w,.5+s*.18,2.3,.2,.2,.14,.04,hd);b.rotation.z=s*.5}for(const s of[-1,1])ball(hair,s*.68,1.5,-.02,.22,.55,.3,hd)}
+ if(st==='bow'){const b=M(o.x||0x1d2f6e);ball(b,-.36,2.5,.15,.22,.14,.12,hd);ball(b,-.08,2.5,.15,.22,.14,.12,hd);ball(b,-.22,2.5,.17,.08,.08,.08,hd);for(const s of[-1,1])ball(hair,s*.68,1.4,-.02,.24,.6,.3,hd)}
+ if(st==='band'){const b=mesh(new THREE.TorusGeometry(.78,.04,8,24,Math.PI),M(0x1d2f6e),0,1.92,-.02,hd);b.rotation.z=0;b.scale.set(1,.95,.9);for(const s of[-1,1])ball(hair,s*.68,1.45,-.02,.22,.6,.3,hd)}
+ if(o.pl){ball(M(0x294d86),0,1.0,-.34,.3,.34,.2,torso);box(orange,0,1.0,-.52,.25,.14,.08,torso)}
+ return{g,hd,legs,arms,torso,skin};
+}
+let player=chibi(0,9,{h:0xff83bd,e:0xe63a6a,s:'bow',x:0x1d2f6e,uniform:0x1d2f6e,pl:1});
+const spec=[
+['Mina',0xff8ec3,0xd62f6a,'bob'],['Sora',0xb7b2bd,0xe0a82e,'long'],['Ren',0x1d1830,0x2a8cff,'spiky'],['Ruby',0xd92d3a,0xe09a2e,'long'],
+['Ariun',0x7a4a30,0x7a7a85,'spiky',0,0x222222],['Frost',0x9fc2f5,0x3a7bff,'spiky',1],['Luna',0xa58be0,0x8a4de0,'twin'],['Bella',0xff7cbc,0x5a4de0,'bow'],
+['Temuulen',0x8a4a2e,0x555566,'bob',1,0x2a2a2a],['Namuun',0xc9a07e,0x8fae3a,'bob'],['Anu',0xf0c878,0x2f8ae0,'band'],['Saraa',0x15121e,0x5a5ad0,'long'],
+['Cherry',0x5a2f25,0xd62f3a,'twin'],['Yuki',0xf0e6ee,0xd6366a,'buns'],['Kai',0x3a2a9c,0x1cb5b0,'spiky',1],['Fuyu',0x9a5a38,0x8fae3a,'fox'],
+['Nomin',0xff82b9,0x8a4de0,'horns'],['Miku',0x8fb6f0,0x8a4de0,'butterfly']];
+const lines=['Сайн уу! Хамт тоглоцгооё!','Өнөөдөр цэцэрлэгт нэг сайхан зүйл олсон шүү!','Номын сан руу хамт явах уу?','Чамд тэр сүлжмэл гоё байна!','Дараагийн цагаар бид шалгалт өгнө гэнэ.','Алтан цэцэг тэр нарсны ард байсан!'];
+const NPC=spec.map((s,i)=>{const hx=-17+(i%6)*6.8,hz=-3+Math.floor(i/6)*5.4;const c=chibi(hx,hz,{h:s[1],e:s[2],s:s[3],p:i%3===2||[2,4,5,8,14].includes(i)?1:0,g:s[4]?(s[5]||0x1d2f5c):0,x:[0x1d2f6e,0xff6a9a,0xf0a020][i%3]});
+ if(s[5]&&s[4]===0){} const m=mesh(new THREE.OctahedronGeometry(.22),M(0xffd45e,.3),hx,3.1,hz);m.castShadow=false;
+ return{c,m,name:s[0],hx,hz,x:hx,z:hz,tx:hx,tz:hz,wait:Math.random()*3,done:false,pop:0,walk:0}});
+NPC.forEach((n,i)=>{if([4,8].includes(i))return});
+const outdoorObjects=scene.children.map(o=>({object:o,visible:o.visible}));
+const classroom=new THREE.Group();classroom.visible=false;scene.add(classroom);
+classroom.add(new THREE.HemisphereLight(0xfff4e3,0x80644e,2.4));
+const classLight=new THREE.PointLight(0xffe6bd,95,34);classLight.position.set(0,9,2);classroom.add(classLight);
+const wood=M(0xc9915c),woodDark=M(0x80563c),cream=M(0xffefcf),greenBoard=M(0x30634f),windowGlass=M(0x91d5ec,.24),rugMat=M(0x8a6da8);
+box(wood,0,-.35,0,30,.7,28,classroom);
+box(cream,0,5,-13.7,30,10,.5,classroom);
+box(cream,-14.7,5,0,.5,10,28,classroom);
+box(cream,14.7,5,0,.5,10,28,classroom);
+box(woodDark,0,10,-7,30,.55,14,classroom);
+box(woodDark,0,10,7,30,.55,14,classroom);
+box(woodDark,-7,10,0,16,.55,28,classroom);
+box(woodDark,7,10,0,16,.55,28,classroom);
+box(greenBoard,0,6.3,-13.3,11,3.8,.22,classroom);
+box(M(0x9b704d),0,8.35,-13.1,11.5,.25,.45,classroom);
+const boardText=new THREE.Mesh(new THREE.PlaneGeometry(8,2.5),signTex(['МАТЕМАТИК','2 + 3 = ?'],8,2.5,'#30634f','#fff2c9',44));boardText.position.set(0,6.3,-13.14);classroom.add(boardText);
+for(const x of[-11,11]){box(woodDark,x,6.3,-13.3,4,.2,.3,classroom);box(windowGlass,x,7.2,-13.2,3,2.4,.15,classroom);box(cream,x,7.2,-13.08,.12,2.4,.1,classroom);box(cream,x,7.2,-13.08,3,.12,.1,classroom)}
+box(wood,-1,1.25,-10,4,1.2,1.5,classroom);
+for(const x of[-2.2,-1.7,-1.2,-.7,-.2])box(woodDark,x,1.9,-10,1,.16,.28,classroom);
+const classTeacher=chibi(1.2,-8.4,{h:0x684433,e:0x4a668d,s:'bob',uniform:0x496b9d,tie:0xe98e56,g:0xffd45e},classroom);classTeacher.g.scale.setScalar(1.08);
+const teacherGlasses=[];
+for(const x of[-.28,.28])teacherGlasses.push(mesh(new THREE.TorusGeometry(.16,.025,8,18),M(0x4a5368),1.2+x,1.78,-7.72,classroom));
+box(M(0x9ab7d9),1.2,1.2,-8.1,.42,.24,.08,classroom);
+const indoorStudents=[
+ {c:chibi(-8,-2,{h:0x1d1830,e:0x2a8cff,s:'spiky',p:1,uniform:0x1d2f6e},classroom)},
+ {c:chibi(0,-2,{h:0x9a5a38,e:0x5a5ad0,s:'long',uniform:0xff6a9a},classroom)},
+ {c:chibi(8,-2,{h:0x7a4a30,e:0x7a7a85,s:'bob',p:1,uniform:0x4f9a78},classroom)},
+ {c:chibi(-8,5,{h:0xb7b2bd,e:0xe0a82e,s:'long',uniform:0x1d2f6e},classroom)},
+ {c:chibi(0,5,{h:0xa58be0,e:0x8a4de0,s:'twin',uniform:0xe66a91},classroom)},
+ {c:chibi(8,5,{h:0x9fc2f5,e:0x3a7bff,s:'spiky',p:1,uniform:0x1d2f6e},classroom)}
+];
+for(const x of[-8,0,8])for(const z of[-3.4,3.6]){
+ box(wood,x,1,z,3.2,.38,1.6,classroom);
+ for(const side of[-1,1]){box(woodDark,x+side*1.25,.48,z, .14,.85,.14,classroom);box(woodDark,x+side*1.25,.85,z+1.25,.72,.16,.42,classroom);box(M(0x58789c),x+side*1.25,.43,z+1.12,.62,.75,.16,classroom)}
+}
+for(const z of[-8,0,8]){box(woodDark,-13,2.2,z,2,4.4,2.2,classroom);for(let y=1;y<4;y++)box(M(y%2?0xa5744b:0xc49158),-13,y,z,1.8,.16,2,classroom);for(let y=0;y<3;y++)box(M([0x4b77a3,0xb05a69,0x65976d][y]),-13.35,1.2+y*1.25,z,.15,.9,1.5,classroom)}
+const classroomRug=new THREE.Mesh(new THREE.CircleGeometry(5,48),rugMat);classroomRug.rotation.x=-Math.PI/2;classroomRug.position.set(0,.035,1);classroomRug.receiveShadow=true;classroom.add(classroomRug);
+for(const x of[-12,12]){cyl(woodDark,x,1.1,-7,.45,.6,1.7,classroom);ball(M(0x72b980),x,2.3,-7,1.2,1.3,1.2,classroom)}
+const keys={};let started=false,done=0,toastT=0,msgT=0,inClass=false,previousOutdoorPosition=null;
+const $=id=>document.getElementById(id);
+const classInfo={
+ '4А':{lesson:'Байгаль ба унших',color:0x78a9c7,teacher:'Саруул багш'},
+ '4Б':{lesson:'Зураг ба тоо бодлого',color:0xc786a5,teacher:'Марал багш'},
+ '5А':{lesson:'Байгаль, математик, хамтын хичээл',color:0x6da987,teacher:'Саруул багш'},
+ '5Б':{lesson:'Унших ба бүтээлч бичих',color:0xc68a62,teacher:'Марал багш'},
+ '6А':{lesson:'Шинжлэх ухаан ба туршилт',color:0x7584bd,teacher:'Төгөлдөр багш'},
+ '6Б':{lesson:'Түүх ба газрын зураг',color:0xb585bd,teacher:'Энхжин багш'}
+};
+let selectedClass='5А',xp=0,energy=100,pose='stand',jumpTime=0,taskCount=0,taskTime=0,taskActive=false;
+const avatarSettings={nickname:'Зочин',hair:0xff83bd,style:'bow',uniform:0x1d2f6e};
+const classLessons=['Самбарын бодлогыг бодоорой','Дэвтрийн дасгалыг гүйцэтгээрэй','Номын сангийн асуултад хариулаарай'];
+function talk(name,t){const e=$('talk'),title=document.createElement('b');title.textContent=name;e.replaceChildren(title,document.createTextNode(t));e.style.opacity=1;e.style.transform='translateX(-50%) scale(1)';msgT=3}
+function nearest(){let n=null,d=3.4;for(const s of NPC){const k=Math.hypot(player.g.position.x-s.x,player.g.position.z-s.z);if(k<d){d=k;n=s}}return n}
+function interact(){const n=nearest();if(!n){talk('Тоглоом','Найз руугаа ойртоод SPACE дараарай! 👋');return}
+ n.pop=1;if(!n.done){n.done=true;done++;n.m.visible=false;xp+=5;$('stars').textContent=done;updateHud();talk(n.name,'Сайн уу! Найзууд болцгооё! +5 EXP 💙');if(done===18)setTimeout(()=>talk('🏆 Баяр хүргэе!','18 найзтай боллоо!'),3200)}
+ else talk(n.name,lines[Math.floor(Math.random()*lines.length)])}
+function setPose(next){if(!started)return;
+ if(next==='sit'){if(!inClass){talk('Сургууль','Ангидаа орж ширээндээ ойртож сууж үзээрэй.');return}if(!nearChair()){talk('Сурагч','Суухын тулд ширээний хажуугийн сандалд ойртоорой.');return}
+  const seat=nearestSeat();player.g.position.set(seat.x,0,seat.z);player.g.rotation.y=Math.PI;pose='sit';jumpTime=0;taskActive=false;taskTime=0;talk('Сурагч','Ширээндээ суулаа. Даалгавраа эхлүүлээрэй.');return}
+ if(next==='sleep'){taskActive=false;taskTime=0;pose='sleep';jumpTime=0;talk(avatarSettings.nickname,'Жаахан амарч энергиэ нөхөе.');return}
+ if(next==='jump'){if(pose!=='stand'){talk('Тоглоом','Үсрэхийн тулд эхлээд босоорой.');return}if(energy<8){talk('Тоглоом','Энерги бага байна. Түр амраарай.');return}energy-=8;jumpTime=.62;return}
+ if(next==='stand'){pose='stand';taskActive=false;taskTime=0;player.g.position.y=0;player.g.rotation.x=0;return}}
+const seatSpots=[-8,0,8].flatMap(x=>[-2.15,4.85].map(z=>({x,z})));
+function nearestSeat(){let result=seatSpots[0],distance=Infinity;for(const seat of seatSpots){const d=Math.hypot(player.g.position.x-seat.x,player.g.position.z-seat.z);if(d<distance){distance=d;result=seat}}return result}
+function nearChair(){if(!inClass)return false;const seat=nearestSeat();return Math.hypot(player.g.position.x-seat.x,player.g.position.z-seat.z)<2.8}
+function startTask(){if(!inClass||pose!=='sit'||taskActive||taskCount>=classLessons.length)return;if(energy<10){talk('Тоглоом','Даалгавраа хийхийн өмнө жаахан амраарай.');return}taskActive=true;taskTime=0;$('task-message').textContent=classLessons[taskCount]+' · 0%';$('progress').textContent=taskCount+' / 3';$('fill').style.width=(taskCount/3*100)+'%';talk(classInfo[selectedClass].teacher,'Хичээлээ тайван хийгээрэй. Дуусгахад EXP авна!');updateHud()}
+function updateClass(className){selectedClass=className;document.querySelectorAll('.class-choice').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.class===className)));$('class-description').textContent=className+' · '+classInfo[className].lesson;$('action-state').textContent='🏫 '+className+' анги · Зогсож байна'}
+function updateHud(){const value=Math.round(energy);$('energy-value').textContent=value;$('energy-fill').style.width=value+'%';$('xp').textContent=xp;$('task-action').disabled=!inClass||pose!=='sit'||taskActive||taskCount>=classLessons.length;$('task-action').textContent=taskCount>=classLessons.length?'✅ Дууссан':taskActive?'⏳ Хийж байна':'📖 Даалгавар'}
+function updateTaskProgress(){const amount=taskCount+(taskActive?Math.min(taskTime/5,1):0);$('progress').textContent=taskCount+' / 3';$('fill').style.width=(amount/3*100)+'%'}
+function blockedOutside(x,z){if(Math.abs(x)>28||z< -16||z>19)return true;
+ const inSchoolBuilding=Math.abs(x)<17&&z< -16&&z> -28;if(inSchoolBuilding&&Math.abs(x)>2.7)return true;
+ if(Math.abs(x+27)<6&&Math.abs(z+20)<5||Math.abs(x-27)<6&&Math.abs(z+20)<5)return true;
+ if(Math.hypot(x,z+6.5)<2.9)return true;
+ for(const bx of[-9,9])if(Math.abs(x-bx)<1.9&&Math.abs(z+2)<.9)return true;
+ for(const lx of[-15,15])for(const lz of[-11,1,13])if(Math.hypot(x-lx,z-lz)<.75)return true;
+ for(const tx of[-18,-13,15,20])if(Math.hypot(x-tx,z-3)<1.2)return true;
+ for(let i=0;i<20;i++){const tx=-40+i*4.2;if(Math.abs(tx)<30&&Math.hypot(x-tx,z-14)<1.4)return true}
+ for(let tx=-22;tx<=22;tx+=4)if(Math.abs(x-tx)<1.5&&Math.abs(z-12)<1.1)return true;
+ if(Math.abs(x+20)<2.8&&Math.abs(z+1)<4||Math.abs(x-20)<2.8&&Math.abs(z+1)<4)return true;
+ return false}
+function enterClassroom(){if(inClass)return;previousOutdoorPosition=player.g.position.clone();inClass=true;pose='stand';document.body.classList.add('in-class');outdoorObjects.forEach(({object})=>{object.visible=object===player.g});classroom.visible=true;scene.background=new THREE.Color(0xf4dfbd);scene.fog=new THREE.Fog(0xf4dfbd,80,150);player.g.position.set(0,0,9);player.g.rotation.set(0,Math.PI,0);greenBoard.color.setHex(classInfo[selectedClass].color);rugMat.color.setHex(classInfo[selectedClass].color);$('room-title').textContent=selectedClass+' анги · '+classInfo[selectedClass].lesson;$('action-state').textContent='🏫 '+selectedClass+' анги · Зогсож байна';$('enter-class').style.display='none';$('leave-class').style.display='inline-flex';$('class-chat').style.display='block';$('actions').style.display='flex';$('task-box').style.display='block';$('hint').textContent='WASD / сум — алхах · C — суух · SPACE — үсрэх';camera.position.set(0,8,22);camera.lookAt(0,1.4,7);talk(classInfo[selectedClass].teacher,'Ангид тавтай морил! Ширээндээ суугаад даалгавраа хийж EXP аваарай.');updateHud()}
+function leaveClassroom(){if(!inClass)return;inClass=false;pose='stand';taskActive=false;taskTime=0;document.body.classList.remove('in-class');classroom.visible=false;outdoorObjects.forEach(({object,visible})=>{object.visible=visible});scene.background=new THREE.Color(0x9edcff);scene.fog=new THREE.Fog(0xb4e2ff,40,110);player.g.position.copy(previousOutdoorPosition||new THREE.Vector3(0,0,-12));player.g.rotation.set(0,0,0);$('leave-class').style.display='none';$('class-chat').style.display='none';$('actions').style.display='none';$('task-box').style.display='none';$('hint').textContent='WASD / сум — алхах · E — анги руу орох · SHIFT — гүйх';talk('Octolearn','Сургуулийн гадаа буцаж ирлээ!');updateHud()}
+function blockedInClass(x,z){if(Math.abs(x)>12||z< -11||z>11)return true;if(x< -11&&Math.abs(z)<14)return true;
+ for(const dx of[-8,0,8])for(const dz of[-3.4,3.6])if(Math.abs(x-dx)<1.9&&Math.abs(z-dz)<1.2)return true;
+ if(x< -10.5&&Math.abs(z+7)<2)return true;if(Math.abs(x+1)<2.7&&Math.abs(z+10)<1.4)return true;return false}
+function updateRoomActions(){const P=player.g.position,nearDoor=!inClass&&Math.hypot(P.x,P.z+15.2)<3.1;$('enter-class').style.display=started&&nearDoor?'inline-flex':'none';
+ if(!started)return;const stateText=pose==='sit'?'Сууж байна':pose==='sleep'?'Унтаж амарч байна':jumpTime>0?'Үсэрч байна':inClass?'Зогсож байна':'Гадаа байна';$('action-state').textContent=(inClass?'🏫 '+selectedClass+' анги':'🌳 Сургуулийн талбай')+' · '+stateText;
+ $('actions').style.display='flex';$('sit-action').style.display=inClass?'inline-flex':'none';$('sit-action').textContent=pose==='sit'?'🧍 Босох':'🪑 Суух';$('sit-action').disabled=pose==='sleep'||taskActive||(pose!=='sit'&&!nearChair());
+ $('jump-action').disabled=pose!=='stand'||energy<8;$('sleep-action').textContent=pose==='sleep'?'☀️ Сэрэх':'😴 Амрах';$('task-action').disabled=!inClass||pose!=='sit'||taskActive||taskCount>=classLessons.length;
+ if(inClass&&!taskActive)$('task-message').textContent=taskCount>=3?'Өнөөдрийн бүх даалгавар дууслаа!':nearChair()&&pose!=='sit'?'Сандалд ойртож суугаарай':pose==='sit'?classLessons[taskCount]+' · Даалгавар эхлүүлээрэй':classLessons[taskCount]+' · Ширээндээ ойрт'}
+$('class-picker').addEventListener('click',e=>{const button=e.target.closest('[data-class]');if(button)updateClass(button.dataset.class)});
+$('sit-action').addEventListener('click',()=>setPose(pose==='sit'?'stand':'sit'));
+$('jump-action').addEventListener('click',()=>setPose('jump'));
+$('sleep-action').addEventListener('click',()=>{if(pose==='sleep'){setPose('stand');talk(avatarSettings.nickname,'Сэргэлээ! Энерги: '+Math.round(energy)+'%.');return}setPose('sleep')});
+$('task-action').addEventListener('click',startTask);
+$('enter-class').addEventListener('click',enterClassroom);$('leave-class').addEventListener('click',leaveClassroom);
+$('class-chat-form').addEventListener('submit',e=>{e.preventDefault();const input=$('class-message'),text=input.value.trim(),recipient=$('class-recipient').value;if(!inClass||!text)return;input.value='';talk(avatarSettings.nickname,'→ '+recipient+': '+text);setTimeout(()=>{if(inClass)talk(recipient,'Demo хариу: Сайн уу! Хамтдаа хичээлээ хийцгээе! 😊')},1800)});
+addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&!e.repeat&&started){e.preventDefault();if(inClass){if(pose==='stand')setPose('jump');else $('class-message').focus()}else interact()}if((e.key==='e'||e.key==='E')&&started&&!e.repeat){if(inClass)leaveClassroom();else if(Math.hypot(player.g.position.x,player.g.position.z+15.2)<3.1)enterClassroom()}if((e.key==='c'||e.key==='C')&&started&&!e.repeat)setPose(pose==='sit'?'stand':'sit');if((e.key==='r'||e.key==='R')&&started&&!e.repeat)setPose(pose==='sleep'?'stand':'sleep')});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' '&&started){if(inClass&&pose==='stand')setPose('jump');else interact()}});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
+$('hair-options').addEventListener('click',e=>{const b=e.target.closest('[data-hair]');if(!b)return;avatarSettings.hair=parseInt(b.dataset.hair,16);$('hair-options').querySelectorAll('[data-hair]').forEach(option=>option.setAttribute('aria-pressed',String(option===b)));$('avatar-preview').style.setProperty('--avatar-hair',b.style.getPropertyValue('--swatch'))});
+$('uniform-options').addEventListener('click',e=>{const b=e.target.closest('[data-uniform]');if(!b)return;avatarSettings.uniform=parseInt(b.dataset.uniform,16);$('uniform-options').querySelectorAll('[data-uniform]').forEach(option=>option.setAttribute('aria-pressed',String(option===b)));$('avatar-preview').style.setProperty('--avatar-uniform',b.style.getPropertyValue('--swatch'))});
+$('style-options').addEventListener('click',e=>{const b=e.target.closest('[data-style]');if(!b)return;avatarSettings.style=b.dataset.style;$('style-options').querySelectorAll('[data-style]').forEach(option=>option.setAttribute('aria-pressed',String(option===b)))});
+$('avatar-form').addEventListener('submit',e=>{e.preventDefault();avatarSettings.nickname=$('nickname').value.trim().replace(/\s+/g,' ').slice(0,16)||'Зочин';$('profile-name').textContent=avatarSettings.nickname;scene.remove(player.g);player=chibi(0,9,{h:avatarSettings.hair,e:0xe63a6a,s:avatarSettings.style,x:avatarSettings.uniform,uniform:avatarSettings.uniform,pl:1});started=true;$('intro').style.display='none';talk('Octolearn',avatarSettings.nickname+' аа, сургуульд тавтай морил! 🏫')});
+camera.position.set(0,9,21);camera.lookAt(0,1,8);const clock=new THREE.Clock();
+function swing(c,sp,t){c.legs[0].rotation.x=Math.sin(t*sp)*.7*(sp?1:0);c.legs[1].rotation.x=-c.legs[0].rotation.x;c.arms[0].rotation.x=-c.legs[0].rotation.x*.8;c.arms[1].rotation.x=-c.legs[1].rotation.x*.8}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ let moving=0;
+ if(started){
+  if(pose==='sleep')energy=Math.min(100,energy+dt*11);else if(pose==='sit'&&!taskActive)energy=Math.min(100,energy+dt*4);else if(!moving&&!taskActive)energy=Math.min(100,energy+dt*.8);
+  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const l=Math.hypot(dx,dz);
+  if(l&&pose==='stand'&&energy>0){dx/=l;dz/=l;const running=Boolean(keys.shift)&&energy>5,sp=(running?8:4.5)*dt;const P=player.g.position;const canMove=(x,z)=>inClass?!blockedInClass(x,z):!blockedOutside(x,z)&&!NPC.some(n=>Math.hypot(x-n.x,z-n.z)<1.15);
+   const nx=P.x+dx*sp,nz=P.z+dz*sp;if(canMove(nx,P.z))P.x=nx;if(canMove(P.x,nz))P.z=nz;
+   let a=Math.atan2(dx,dz),cur=player.g.rotation.y,df=Math.atan2(Math.sin(a-cur),Math.cos(a-cur));player.g.rotation.y=cur+df*Math.min(1,dt*14);moving=running?14:10;
+   if(running)energy=Math.max(0,energy-dt*6)}
+  if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
+  if(taskActive){taskTime+=dt;energy=Math.max(0,energy-dt*1.5);const percent=Math.min(100,Math.round(taskTime/5*100));$('task-message').textContent=classLessons[taskCount]+' · '+percent+'%';$('fill').style.width=((taskCount+percent/100)/3*100)+'%';if(taskTime>=5){taskActive=false;taskTime=0;taskCount++;xp+=20;energy=Math.max(0,energy-5);$('task-message').textContent=taskCount>=classLessons.length?'Өнөөдрийн бүх даалгавар дууслаа!':'Дууслаа! +20 EXP · '+classLessons[taskCount]+' дараагийн даалгавар';talk(classInfo[selectedClass].teacher,'Маш сайн! +20 EXP авлаа.');updateTaskProgress()}}
+  swing(player,moving,t);
+  if(pose==='sit'){player.legs[0].rotation.x=-1.05;player.legs[1].rotation.x=-1.05;player.arms[0].rotation.x=-.8;player.arms[1].rotation.x=-.8;player.torso.position.y=-.1;player.g.position.y=0}
+  else if(pose==='sleep'){player.legs[0].rotation.x=.15;player.legs[1].rotation.x=.15;player.arms[0].rotation.z=-.8;player.arms[1].rotation.z=.8;player.g.rotation.z=.95;player.g.position.y=.2}
+  else{player.torso.position.y=0;player.g.rotation.z=0;player.arms[0].rotation.z=0;player.arms[1].rotation.z=0;player.g.position.y=jumpTime>0?Math.sin((.62-jumpTime)/.62*Math.PI)*.9:moving?Math.abs(Math.sin(t*moving))*.09:0}
+  if(pose==='stand'&&jumpTime>0){player.arms[0].rotation.x=-2.3;player.arms[1].rotation.x=-2.3}
+  player.hd.rotation.z=pose==='sleep'?.04: moving?Math.sin(t*moving*.5)*.04:Math.sin(t*1.5)*.02;
+  updateHud();
+  camera.position.lerp(new THREE.Vector3(player.g.position.x,inClass?8.2:8.5,player.g.position.z+13),.07);camera.lookAt(player.g.position.x,1.3,player.g.position.z-2);
+  if(!inClass)for(const n of NPC){const P=player.g.position,near=Math.hypot(P.x-n.x,P.z-n.z)<3.4;let walking=0;
+   if(near){const a=Math.atan2(P.x-n.x,P.z-n.z),cur=n.c.g.rotation.y;n.c.g.rotation.y=cur+Math.atan2(Math.sin(a-cur),Math.cos(a-cur))*Math.min(1,dt*6)}
+   else{n.wait-=dt;if(n.wait<=0){n.tx=n.hx+(Math.random()-.5)*3.4;n.tz=n.hz+(Math.random()-.5)*3.4;n.wait=2+Math.random()*4}
+    const ex=n.tx-n.x,ez=n.tz-n.z,d=Math.hypot(ex,ez);if(d>.1){const step=1.1*dt,nx=n.x+ex/d*step,nz=n.z+ez/d*step,clear=(x,z)=>!blockedOutside(x,z)&&Math.hypot(x-player.g.position.x,z-player.g.position.z)>1.25&&!NPC.some(other=>other!==n&&Math.hypot(x-other.x,z-other.z)<1.1);let moved=false;if(clear(nx,n.z)){n.x=nx;moved=true}if(clear(n.x,nz)){n.z=nz;moved=true}const a=Math.atan2(ex,ez),cur=n.c.g.rotation.y;n.c.g.rotation.y=cur+Math.atan2(Math.sin(a-cur),Math.cos(a-cur))*Math.min(1,dt*8);walking=moved?8:0}}
+   swing(n.c,walking,t+n.hx);n.pop=Math.max(0,n.pop-dt*2.2);n.c.g.position.set(n.x,Math.sin(t*2+n.hx)*.03+Math.sin(n.pop*Math.PI)*.6,n.z);
+   n.c.hd.rotation.z=Math.sin(t*1.4+n.hz)*.04;n.m.position.set(n.x,3.1+Math.sin(t*3+n.hx)*.12,n.z);n.m.rotation.y=t*2}}
+ if(inClass){swing(classTeacher,0,t);classTeacher.hd.rotation.z=Math.sin(t*.8)*.025;indoorStudents.forEach(({c},i)=>{swing(c,0,t+i);c.g.position.y=Math.sin(t*1.2+i)*.025;c.hd.rotation.z=Math.sin(t*.7+i)*.025})}
+ drops.forEach((d,i)=>{const k=(t*.9+i/10)%1;const a=i*.63;d.position.set(Math.cos(a)*k*1.5,2.1+Math.sin(k*Math.PI)*1.2-k*.5,Math.sin(a)*k*1.5);d.position.add(fount.position)});
+ clouds.forEach(c=>{c.position.x+=dt*.6;if(c.position.x>70)c.position.x=-70});
+ const a=pg.attributes.position;for(let i=0;i<PN;i++){let y=a.getY(i)-pv[i]*dt;a.setX(i,a.getX(i)+Math.sin(t+i)*dt*.6);if(y<0)y=16;a.setY(i,y)}a.needsUpdate=true;
+ updateRoomActions();
+ if(msgT>0){msgT-=dt;if(msgT<=0){const e=$('talk');e.style.opacity=0;e.style.transform='translateX(-50%) scale(.9)'}}
+ renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
